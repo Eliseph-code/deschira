@@ -2724,7 +2724,7 @@ function epRender(now){ if(!EPR.init){ EPR.init=1; if(EP_WEAK||isMobile()) epDeg
   // de omlijning bij aanwijzen rekent de hele scène nog eens door; alleen aan als er echt iets is aangewezen
   if(outline) outline.enabled=outline.selectedObjects.length>0;
   EPR.last=now; EPR.lr=true; EPR.n=(EPR.n||0)+1; composer.render(); }
-window.__EPR=EPR;
+window.__EPR=EPR; EPR.S=S; EPR.R=renderer;
 function epDegrade(now){ EPR.lvl++; EPR.lvlT=now;
   if(EPR.lvl===1){ if(ao) ao.enabled=false; if(mirror){ mirror.visible=false; M.hallFloor.transparent=false; M.hallFloor.opacity=1; } }
   else if(EPR.lvl===2){ renderer.setPixelRatio(1); resize(); }
