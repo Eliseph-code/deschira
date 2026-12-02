@@ -2709,7 +2709,7 @@ window.__epWake=()=>{ EPR.t=performance.now(); };
 function epSig(){ const p=camera.position, r=camera.rotation; let s=p.x.toFixed(3)+","+p.y.toFixed(3)+","+p.z.toFixed(3)+","+r.x.toFixed(4)+","+r.y.toFixed(4);
   for(const k of ROOMKEYS){ const d=DOORREG[k]; if(d) s+=","+d.amt.toFixed(3); }
   for(const c of columns){ const b=c.userData.bag; if(b) s+=","+b.position.y.toFixed(3); }
-  s+="|"+(outline&&outline.selectedObjects.length?outline.selectedObjects[0].id:0)+"|"+(hemi?hemi.intensity.toFixed(3):0)+"|"+(sun?sun.intensity.toFixed(3):0)+"|"+renderer.toneMappingExposure.toFixed(3)+"|"+(camera.view&&camera.view.enabled?camera.view.offsetX.toFixed(1):0)+"|"+camera.fov;
+  s+="|"+(outline&&outline.selectedObjects.length?outline.selectedObjects[0].id:0)+"|"+(hemi?Math.round(hemi.intensity*40):0)+"|"+(sun?Math.round(sun.intensity*20):0)+"|"+renderer.toneMappingExposure.toFixed(2)+"|"+(camera.view&&camera.view.enabled?camera.view.offsetX.toFixed(1):0)+"|"+camera.fov;
   return s; }
 function epRender(now){ if(!EPR.init){ EPR.init=1; if(EP_WEAK||isMobile()) epDegrade(now); } const sig=epSig(); if(sig!==EPR.sig){ EPR.sig=sig; EPR.t=now; }
   // kosten per beeld meten: tijd tussen twee beelden die allebei getekend werden (dus inclusief de grafische kaart)
