@@ -2714,7 +2714,7 @@ function epSig(){ const p=camera.position, r=camera.rotation; let s=p.x.toFixed(
 function epRender(now){ if(!EPR.init){ EPR.init=1; if(EP_WEAK||isMobile()) epDegrade(now); } const sig=epSig(); if(sig!==EPR.sig){ EPR.sig=sig; EPR.t=now; }
   // kosten per beeld meten: tijd tussen twee beelden die allebei getekend werden (dus inclusief de grafische kaart)
   const ready=document.getElementById("loading").classList.contains("done");
-  if(EPR.lr&&ready){ const dt=now-EPR.lf; if(dt<400){ EPR.cost=EPR.cost?EPR.cost*.85+dt*.15:dt; EPR.fr.push(dt); if(EPR.fr.length>=40){ const a=EPR.fr.reduce((x,y)=>x+y,0)/EPR.fr.length; EPR.fr.length=0; if(a>32&&now-EPR.lvlT>2500) epDegrade(now); } } }
+  if(EPR.lr&&ready){ const dt=now-EPR.lf; if(dt<400){ EPR.cost=EPR.cost?EPR.cost*.85+dt*.15:dt; EPR.fr.push(dt); if(EPR.fr.length>=40){ const a=EPR.fr.reduce((x,y)=>x+y,0)/EPR.fr.length; EPR.fr.length=0; if(a>40&&now-EPR.lvlT>2500) epDegrade(now); } } }
   EPR.lf=now; EPR.lr=false;
   const idle=now-EPR.t>1200, gap=idle?Math.min(600,Math.max(curRoomK==="hall"?66:250,(EPR.cost||16)*3)):0;
   if(idle&&now-EPR.last<gap) return;
@@ -2729,7 +2729,7 @@ function epDegrade(now){ EPR.lvl++; EPR.lvlT=now;
   if(EPR.lvl===1){ if(ao) ao.enabled=false; if(mirror){ mirror.visible=false; M.hallFloor.transparent=false; M.hallFloor.opacity=1; } }
   else if(EPR.lvl===2){ renderer.setPixelRatio(1); resize(); }
   else if(EPR.lvl===3){ if(sun&&sun.shadow.mapSize.x>2048){ sun.shadow.mapSize.set(2048,2048); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } if(bloom) bloom.enabled=false; renderer.shadowMap.needsUpdate=true; }
-  else if(EPR.lvl===4){ renderer.setPixelRatio(.8); resize(); } }
+  else EPR.lvl=3; }
 function sunDir(){ const e=sunState.el; return e>-3?dirOf(sunState.az,Math.max(e,1.5)):dirOf((sunState.az+180)%360,32); }
 
 /* ---------- invoer: slepen = kijken, klik = openen, dubbelklik = verspringen ---------- */
