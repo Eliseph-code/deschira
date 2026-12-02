@@ -1276,8 +1276,10 @@ const scene=document.getElementById("scene");
 let renderer;
 try{ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"}); }
 catch(e){ document.getElementById("loading").textContent=tr("nogl"); throw e; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile()?1.5:1.75));
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// pixelbudget: grote schermen met schaalfactor (2560 px breed) rekenden ~3,5 miljoen pixels per beeld; nu maximaal ~2,3 miljoen
+const epPR=()=>Math.max(1,Math.min(window.devicePixelRatio||1, isMobile()?1.5:1.5, Math.sqrt((isMobile()?1.6e6:2.3e6)/Math.max(1,innerWidth*innerHeight))));
+renderer.setPixelRatio(epPR());
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.62;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.domElement.className="gl";
@@ -2690,12 +2692,37 @@ function frame(now){
   for(const t of WF_TEX) t.offset.y=(tt2*.55)%1;
   clouds.forEach((c,i)=>{ c.position.z+=.04*(1+i%3); if(c.position.z>2600) c.position.z=-3600; });
   if(roomLP){ const inside=curRoomK!=="hall"||!isOut(pose.x,pose.z); roomLP.frequency.setTargetAtTime(inside?1400:18000,actx.currentTime,.4); }
-  // automatische kwaliteit: bij een trage computer zware effecten uitzetten
-  if(perf.n<140){ if(perf.last) { const dt=now-perf.last; if(perf.n>20) perf.sum+=dt; } perf.last=now; perf.n++;
-    if(perf.n===140 && perf.sum/120>34){ if(ao) ao.enabled=false; if(mirror){ mirror.visible=false; M.hallFloor.transparent=false; M.hallFloor.opacity=1; } renderer.setPixelRatio(1); resize(); } }
-  composer.render();
+  epRender(now);
   requestAnimationFrame(frame);
 }
+// =====================================================================================
+//  RENDEREN OP AANVRAAG: niet meer elk beeld alles opnieuw tekenen.
+//  · beweegt er niets (camera stil, geen deur/zuil/licht in beweging, geen muis): ~4 beelden/s binnen, ~15/s buiten
+//  · zonschaduw (4096²) alleen opnieuw als de zon/camera echt verschuift, anders hooguit 1× per seconde
+//  · doorlopend meten: blijft het traag, dan stap voor stap lichter (AO uit → pixeldichtheid 1 → schaduw/gloed lichter)
+// =====================================================================================
+const EPR={t:0,last:0,sig:"",sh:0,shSig:"",fr:[],lvl:0,lvlT:0};
+["pointermove","pointerdown","wheel","keydown","touchstart","touchmove","resize"].forEach(ev=>addEventListener(ev,()=>{ EPR.t=performance.now(); },{passive:true,capture:true}));
+window.__epWake=()=>{ EPR.t=performance.now(); };
+function epSig(){ const p=camera.position, r=camera.rotation; let s=p.x.toFixed(3)+","+p.y.toFixed(3)+","+p.z.toFixed(3)+","+r.x.toFixed(4)+","+r.y.toFixed(4);
+  for(const k of ROOMKEYS){ const d=DOORREG[k]; if(d) s+=","+d.amt.toFixed(3); }
+  for(const c of columns){ const b=c.userData.bag; if(b) s+=","+b.position.y.toFixed(3); }
+  s+="|"+(outline&&outline.selectedObjects.length?outline.selectedObjects[0].id:0)+"|"+(hemi?hemi.intensity.toFixed(3):0)+"|"+(sun?sun.intensity.toFixed(3):0)+"|"+renderer.toneMappingExposure.toFixed(3)+"|"+(camera.view&&camera.view.enabled?camera.view.offsetX.toFixed(1):0)+"|"+camera.fov;
+  return s; }
+function epRender(now){ const sig=epSig(); if(sig!==EPR.sig){ EPR.sig=sig; EPR.t=now; }
+  const idle=now-EPR.t>1200, gap=idle?(curRoomK==="hall"?66:250):0;
+  if(idle&&now-EPR.last<gap) return;
+  // schaduw: alleen bij een verschoven zon of eens per seconde (binnen is de zon toch bijna uit)
+  { const tp=sun.target.position, ss=tp.x+","+tp.y+","+tp.z+","+sun.position.x.toFixed(1)+","+sun.position.y.toFixed(1)+","+sun.position.z.toFixed(1);
+    if(ss!==EPR.shSig||now-EPR.sh>(curRoomK==="hall"?(idle?400:1000):2000)){ EPR.shSig=ss; EPR.sh=now; renderer.shadowMap.needsUpdate=true; } }
+  // vloeiend meten (alleen terwijl er beweging is en het laden klaar is)
+  if(!idle&&EPR.last&&now-EPR.last<200&&document.getElementById("loading").classList.contains("done")){ EPR.fr.push(now-EPR.last); if(EPR.fr.length>90){ const a=EPR.fr.reduce((x,y)=>x+y,0)/EPR.fr.length; EPR.fr.length=0; if(a>30&&now-EPR.lvlT>3000) epDegrade(now); } }
+  EPR.last=now; composer.render(); }
+function epDegrade(now){ EPR.lvl++; EPR.lvlT=now;
+  if(EPR.lvl===1){ if(ao) ao.enabled=false; if(mirror){ mirror.visible=false; M.hallFloor.transparent=false; M.hallFloor.opacity=1; } }
+  else if(EPR.lvl===2){ renderer.setPixelRatio(1); resize(); }
+  else if(EPR.lvl===3){ if(sun&&sun.shadow.mapSize.x>2048){ sun.shadow.mapSize.set(2048,2048); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } if(bloom) bloom.enabled=false; renderer.shadowMap.needsUpdate=true; }
+  else if(EPR.lvl===4){ renderer.setPixelRatio(.8); resize(); } }
 function sunDir(){ const e=sunState.el; return e>-3?dirOf(sunState.az,Math.max(e,1.5)):dirOf((sunState.az+180)%360,32); }
 
 /* ---------- invoer: slepen = kijken, klik = openen, dubbelklik = verspringen ---------- */
@@ -6661,7 +6688,7 @@ function contact3(list,d){ if((d&&d.contact3)||!ROOMKEYS.includes("contact")) re
   const _sf=spacesFrom; spacesFrom=function(d){ const r=_sf(d); const s=(r||[]).find(x=>x&&x.id==="contact"); if(s&&(!d||!d.contact3||!s.theme)) s.theme="salon"; return r; }; SPACES=spacesFrom(EARLY); }
 
 /* ---------- start ---------- */
-function resize(){ const w=scene.clientWidth, h=scene.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=w/h<0.8?84:(h<520?66:58); camera.updateProjectionMatrix(); if(composer){ composer.setSize(w,h); if(ao) ao.setSize(w,h); if(outline) outline.setSize(w,h); } }
+function resize(){ const w=scene.clientWidth, h=scene.clientHeight; if(typeof EPR!=="undefined"&&EPR.lvl<2) renderer.setPixelRatio(epPR()); renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=w/h<0.8?84:(h<520?66:58); camera.updateProjectionMatrix(); if(composer){ composer.setSize(w,h); if(ao) ao.setSize(w,h); if(outline) outline.setSize(w,h); } }
 let saved=null; try{saved=localStorage.getItem("ep-lang");}catch(e){}
 setLang(saved||((navigator.language||"nl").toLowerCase().startsWith("nl")?"nl":"en"));
 makeRoute(); buildMap(); computeNodes(); buildTimeline();
