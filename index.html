@@ -6276,6 +6276,9 @@ async function hamAct(x){ if(x==="me"&&window.openAccount) openAccount("me"); el
 THEMES.salon={l:"Salon de correspondance: ivoor stuc, bordeaux leren lambrisering, travertin (contact)"};
 THEME_DEF.contact="salon";
 const C10={mob:isMobile(), WH:1.2};
+// extra lampen alleen op computers met ruim shader-geheugen: op telefoons (224–256 plekken) zou elk extra licht
+// alle belichte materialen laten mislukken en verdwijnt het hele gebouw
+const C10_XL=(()=>{ try{ const gl=renderer.getContext(); return !isMobile()&&gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS)>=512; }catch(e){ return false; } })();
 const c10nl=()=>lang!=="en";
 const C10T={nl:{card:"Visitekaartje",leave:"Laat uw gegevens achter",appt:"Plan een afspraak",call:"Bellen",mail:"Mailen",blank:"Laat uw\ngegevens achter",
     steps:"Zo werkt bestellen",coll:"Bekijk de collectie",ask:"Stel een vraag",close:"Sluiten",order:"Bon de commande",orderSub:"Pre-order · met de hand gestikt",
@@ -6314,7 +6317,7 @@ function c10Mats(){ if(C10.m) return C10.m; const Q=qBuildMaterials(), S2=studio
   m.stitch=new THREE.MeshStandardMaterial({map:canvasTex(64,8,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle="#cfa98a"; g.fillRect(6,1,38,6); }),transparent:true,alphaTest:.3,roughness:.8});
   return (C10.m=m); }
 { const _tm=themeMats; themeMats=function(t){ if(t!=="salon") return _tm(t); if(TMATS.salon) return TMATS.salon; const c=c10Mats();
-    return (TMATS.salon={wall:c.wall,floor:c.floor,ceil:c.ceil,plinth:new THREE.MeshStandardMaterial({color:0x2a1410,roughness:.8}),light:[0xffdcb0,24],spot:[0xffe6c4,30],noLamp:true,q:1,q2:1,q3:1}); }; }
+    return (TMATS.salon={wall:c.wall,floor:c.floor,ceil:c.ceil,plinth:new THREE.MeshStandardMaterial({color:0x2a1410,roughness:.8}),light:[0xffdcb0,C10_XL?24:34],spot:[0xffe6c4,C10_XL?30:40],noLamp:true,q:1,q2:1,q3:1}); }; }
 
 // ---- tekst op papier, leer of messing: belicht materiaal, canvas in 'virtuele meters' (sc keer de echte maat) zodat het scherp is;
 //      wordt bij een taalwissel opnieuw getekend (zit in panels)
@@ -6389,11 +6392,11 @@ function c10Wainscot(G,len,holes){ const c=c10Mats(), WH=C10.WH, PB=.13, PT=WH-.
     for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; qAdd(P,new THREE.CylinderGeometry(.002,.002,.14,4),c.brass,Math.cos(a)*.62,-.07,Math.sin(a)*.62,{cast:false}); qAdd(P,new THREE.SphereGeometry(.048,20,14),c.pearl,Math.cos(a)*.62,-.16,Math.sin(a)*.62,{cast:false}); }
     for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+.2; qAdd(P,new THREE.CylinderGeometry(.002,.002,.1,4),c.brass,Math.cos(a)*.4,-.17,Math.sin(a)*.4,{cast:false}); qAdd(P,new THREE.SphereGeometry(.036,18,12),c.pearl,Math.cos(a)*.4,-.25,Math.sin(a)*.4,{cast:false}); }
     const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffd9a8,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})); gl.scale.set(2.2,2.2,1); gl.position.y=-.15; P.add(gl);
-    roomLight(new THREE.PointLight(0xffd9ac,10,9,2),cx,RH-1.5,cz); }
-  roomLight(new THREE.PointLight(0xffe2c4,7,9,2),-10.3,2.7,zN-2.4); roomLight(new THREE.PointLight(0xffe2c4,7,9,2),-10.3,2.7,zS+2.6);
+    if(C10_XL) roomLight(new THREE.PointLight(0xffd9ac,10,9,2),cx,RH-1.5,cz); }
+  if(C10_XL){ roomLight(new THREE.PointLight(0xffe2c4,7,9,2),-10.3,2.7,zN-2.4); roomLight(new THREE.PointLight(0xffe2c4,7,9,2),-10.3,2.7,zS+2.6); }
   // gericht licht: bureau, monogram, plateau, koffer
   { const sp=(x,z,tx,ty,tz,I=22,a=.42)=>roomLight(new THREE.SpotLight(0xffe4c0,I,12,a,.75,2),x,RH-.2,z,tx,ty,tz);
-    sp(-9.0,dz,-10.9,.8,dz,46,.5); sp(-11.2,dz,-15,2.4,dz,26,.32); sp(-10.3,-18.6,-10.3,.8,-15.8,34,.5); sp(-8.6,-18.6,-7.35,.8,-16.75,26,.4); sp(-12.2,-23.4,-11.7,.5,-25.4,22,.6); }
+    if(!C10_XL) return; sp(-9.0,dz,-10.9,.8,dz,46,.5); sp(-11.2,dz,-15,2.4,dz,26,.32); sp(-10.3,-18.6,-10.3,.8,-15.8,34,.5); sp(-8.6,-18.6,-7.35,.8,-16.75,26,.4); sp(-12.2,-23.4,-11.7,.5,-25.4,22,.6); }
 }; }
 
 // =====================================================================================
