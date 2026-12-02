@@ -1271,7 +1271,7 @@ const easel=(paint)=>SV(`<g stroke-linecap="round"><line x1="130" y1="492" x2="1
 ITEMS.h4.svg=()=>easel(paintings.nacht().replace(/^<svg[^>]*>|<\/svg>$/g,""));
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
-const isMobile=()=>window.innerWidth<760 || matchMedia("(pointer:coarse)").matches;
+const isMobile=()=>/[?&]m=1/.test(location.search)||window.innerWidth<760 || matchMedia("(pointer:coarse)").matches;
 const scene=document.getElementById("scene");
 let renderer;
 try{ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"}); }
