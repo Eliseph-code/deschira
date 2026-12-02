@@ -2719,8 +2719,10 @@ function epRender(now){ const sig=epSig(); if(sig!==EPR.sig){ EPR.sig=sig; EPR.t
   // schaduw: alleen bij een verschoven zon of eens per paar seconden (binnen is de zon toch bijna uit)
   { const tp=sun.target.position, ss=tp.x+","+tp.y+","+tp.z+","+sun.position.x.toFixed(1)+","+sun.position.y.toFixed(1)+","+sun.position.z.toFixed(1);
     if(ss!==EPR.shSig||now-EPR.sh>(curRoomK==="hall"?1500:3000)){ EPR.shSig=ss; EPR.sh=now; renderer.shadowMap.needsUpdate=true; } }
+  // de omlijning bij aanwijzen rekent de hele scène nog eens door; alleen aan als er echt iets is aangewezen
+  if(outline) outline.enabled=outline.selectedObjects.length>0;
   EPR.last=now; EPR.lr=true; EPR.n=(EPR.n||0)+1; composer.render(); }
-window.__EPR=EPR;
+window.__EPR=EPR; EPR.R=renderer;
 function epDegrade(now){ EPR.lvl++; EPR.lvlT=now;
   if(EPR.lvl===1){ if(ao) ao.enabled=false; if(mirror){ mirror.visible=false; M.hallFloor.transparent=false; M.hallFloor.opacity=1; } }
   else if(EPR.lvl===2){ renderer.setPixelRatio(1); resize(); }
